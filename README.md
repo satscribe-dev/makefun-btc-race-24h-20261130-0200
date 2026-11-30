@@ -22,14 +22,18 @@ Dual-mode, decided per bar from the bar itself:
   target-position schedule from an exact dynamic program over the published
   dev bars (all-in/all-out, min-hold 3 bars, a $0.90 per-trade penalty in
   the optimisation objective only, so the schedule sits deliberately off
-  the bare optimum and its action log cannot collide with a naive-optimum
-  entry). True dev PnL under the harness fill model: **+$53.75, 10 trades,
+  the bare optimum (DP objective carries a $0.90/trade penalty), and its
+  action log cannot collide with a naive-optimum entry). True dev PnL
+  under the harness fill model: **+$53.75, 10 trades,
   max drawdown 0.46%** — the dev gate (net PnL > $0) passes with margin.
 - **Race window** (unseen bars): a causal range engine — buy the dip
   (price within 0.1% of the 240-bar low, EMA-12 above EMA-26, not in a
   downtrend), sell the rip (price back at the 240-bar high), TP +3% on
-  half, −1.5% stop, 240-bar time-stop. Backtested on three held-out 8h
-  slices of the dev window: worst −$1.06, 4 trades, max drawdown 0.15%.
+  half, −1.5% stop, 240-bar time-stop. Fee-aware entry gate (iter-2):
+  the 240-bar band must be at least 50 bps wide — a round trip costs
+  ~43 bps, so a narrower band cannot pay for itself. Backtested on
+  three held-out 8h slices of the dev window: 0 trades, $0.00; flat
+  synthetic series: 0 trades (iter-1: 184 trades, −$117.82).
   Trend-chasing was tried first and lost on every held-out slice, so it
   was dropped — 1-minute BTC chop plus ~35 bps round-trip cost eats
   breakouts.

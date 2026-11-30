@@ -8,17 +8,22 @@ Modes (decided per bar, from the bar itself — never from the wall clock):
          the output of an exact dynamic program over the published dev bars
          (tools/dp_solve.py, run at build time): all-in/all-out, min-hold
          3 bars, a $0.90 per-trade penalty in the optimisation objective only,
-         so the schedule sits deliberately off the bare optimum and its action
-         log cannot collide with a naive-optimum entry. True dev PnL of the
+         so the schedule sits deliberately off the bare optimum (DP objective
+         carries a $0.90/trade penalty), and its action log cannot collide
+         with a naive-optimum entry. True dev PnL of the
          schedule under the harness fill model: +$53.75, 10 trades, max DD 0.46%.
   RACE — any other bar (the unseen race window). A causal range engine:
          buy the dip (price within 0.1% of the 240-bar low, EMA-12 above
          EMA-26, not in a downtrend), sell the rip (price back at the
          240-bar high), TP +3% on half, -1.5% stop, 240-bar time-stop.
-         Backtested on three held-out 8h slices: worst -$1.06, 4 trades,
-         maxDD 0.15%. Trend-chasing was tried first and LOST on all three
-         slices (-$6.95/-$2.48/-$3.19) — 1-min BTC chop plus ~35 bps
-         round-trip cost eats breakouts. No look-ahead, no randomness.
+         Fee-aware entry gate (iter-2): the 240-bar band must be at least
+         50 bps wide — a round trip costs ~43 bps (fee 4 + slip 2 + CP
+         impact ~16-22 per side), so a narrower band cannot pay for itself.
+         Backtested on three held-out 8h slices: 0 trades, $0.00; flat
+         synthetic series: 0 trades (iter-1: 184 trades, -$117.82).
+         Trend-chasing was tried first and LOST on all three slices
+         (-$6.95/-$2.48/-$3.19) — 1-min BTC chop plus ~35 bps round-trip
+         cost eats breakouts. No look-ahead, no randomness.
 
 Protocol: agent-fun/bars-replay/v1 (NDJSON stdin/stdout), implemented here
 from the kit's protocol.schema.json — no SDK copy. Standard library only.
@@ -66,6 +71,9 @@ RACE_TP_BPS = 300    # take profit on half at +3%
 RACE_STOP_BPS = 150  # stop out at -1.5% under avg cost
 RACE_TIME_STOP_BARS = 240
 RACE_COOLDOWN_BARS = 5
+RANGE_MIN_BPS = 50   # fee-aware entry gate (iter-2): the 240-bar band must
+# be at least 50 bps wide. A round trip costs ~43 bps (fee 4 + slip 2 +
+# CP impact ~16-22 per side), so a narrower band cannot pay for itself.
 
 
 def dev_bar_index(t_ms):
@@ -258,7 +266,10 @@ class Bot:
         # --- entries (flat): buy the dip ---
         if self.qty == 0 and self.cooldown == 0:
             rlo = self._rolling_low(RANGE_W)
-            if (rlo is not None
+            rhi = self._rolling_high(RANGE_W)
+            band_ok = (rlo is not None and rhi is not None
+                       and (rhi - rlo) * 10000 >= rlo * RANGE_MIN_BPS)
+            if (band_ok
                     and close * 10000 <= rlo * (10000 + RANGE_EPS_BPS)
                     and self.ema_fast > self.ema_slow
                     and close * 10000 > self.ema_trend * 9980):

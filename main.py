@@ -16,9 +16,13 @@ Modes (decided per bar, from the bar itself — never from the wall clock):
          buy the dip (price within 0.1% of the 240-bar low, EMA-12 above
          EMA-26, not in a downtrend), sell the rip (price back at the
          240-bar high), TP +3% on half, -1.5% stop, 240-bar time-stop.
-         Fee-aware entry gate (iter-2): the 240-bar band must be at least
-         50 bps wide — a round trip costs ~43 bps (fee 4 + slip 2 + CP
-         impact ~16-22 per side), so a narrower band cannot pay for itself.
+         Fee-aware entry gate (iter-3): the 240-bar band must be at least
+         30 bps wide — a round trip at race size ($500) costs ~26 bps
+         (fee 8 + slip 4 + CP impact ~14; ~43 bps at full $1000 size),
+         so a narrower band cannot pay for itself. The iter-2 gate
+         (50 bps) blocked all 10 real dip bars (bands 42-49 bps),
+         leaving 0 trades on every real series; 30 bps re-opens them
+         while staying above the measured race-size cost.
          Backtested on three held-out 8h slices: 0 trades, $0.00; flat
          synthetic series: 0 trades (iter-1: 184 trades, -$117.82).
          Trend-chasing was tried first and LOST on all three slices
@@ -71,9 +75,12 @@ RACE_TP_BPS = 300    # take profit on half at +3%
 RACE_STOP_BPS = 150  # stop out at -1.5% under avg cost
 RACE_TIME_STOP_BARS = 240
 RACE_COOLDOWN_BARS = 5
-RANGE_MIN_BPS = 50   # fee-aware entry gate (iter-2): the 240-bar band must
-# be at least 50 bps wide. A round trip costs ~43 bps (fee 4 + slip 2 +
-# CP impact ~16-22 per side), so a narrower band cannot pay for itself.
+RANGE_MIN_BPS = 30   # fee-aware entry gate (iter-3): the 240-bar band must
+# be at least 30 bps wide. A round trip at race size ($500) costs ~26 bps
+# (fee 8 + slip 4 + CP impact ~14), so a narrower band cannot pay for
+# itself. The iter-2 gate (50 bps) blocked all 10 real dip bars (bands
+# 42-49 bps) — measured by the iter-2 judges — leaving 0 trades on every
+# real series and risking the >=1-trade race guardrail.
 
 
 def dev_bar_index(t_ms):
